@@ -8,6 +8,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
             <h1 class="text-2xl font-black text-[#0b1f51] tracking-tight">Dashboard Auditor</h1>
+            <p class="mt-1 text-xs font-semibold text-slate-600">{{ $archiveCount }} arsip &middot; {{ $categoryCount }} kategori &middot; {{ $userCount }} pengguna</p>
             <p class="text-xs text-slate-500 mt-1">Pantau kepatuhan, verifikasi arsip, dan telusuri jejak audit sistem.</p>
         </div>
         <div class="flex items-center gap-2.5">
@@ -84,7 +85,7 @@
             </div>
             <div class="mt-4">
                 <p class="text-[10px] font-bold text-slate-400 tracking-wider uppercase">Aktivitas Audit (24 Jam)</p>
-                <h3 class="text-2xl font-black text-slate-800 tracking-tight mt-0.5" id="statActivity">{{ number_format($recentArchives->count(), 0, ',', '.') }}</h3>
+                <h3 class="text-2xl font-black text-slate-800 tracking-tight mt-0.5" id="statActivity">{{ number_format($activityCount, 0, ',', '.') }}</h3>
             </div>
         </div>
     </div>
@@ -123,7 +124,7 @@
                         <td class="py-4 px-4">
                             <div>
                                 <p class="font-bold text-slate-800">Laporan Keuangan Q3 2023</p>
-                                <p class="text-[11px] text-slate-400">Keuangan · Publik</p>
+                                <p class="text-[11px] text-slate-400">Keuangan Â· Publik</p>
                             </div>
                         </td>
                         <td class="py-4 px-4 text-slate-500 font-medium">12 Jun 2023</td>
@@ -133,7 +134,7 @@
                             </span>
                         </td>
                         <td class="py-4 px-6 text-center">
-                            <button onclick="showDetailModal('ARS-2023-001', 'Laporan Keuangan Q3 2023', 'Keuangan · Publik', '12 Jun 2023', 'Verified')" class="text-blue-600 hover:text-blue-800 font-bold text-xs hover:underline transition-colors">Detail</button>
+                            <button onclick="showDetailModal('ARS-2023-001', 'Laporan Keuangan Q3 2023', 'Keuangan Â· Publik', '12 Jun 2023', 'Verified')" class="text-blue-600 hover:text-blue-800 font-bold text-xs hover:underline transition-colors">Detail</button>
                         </td>
                     </tr>
 
@@ -145,7 +146,7 @@
                         <td class="py-4 px-4">
                             <div>
                                 <p class="font-bold text-slate-800">MoU Vendor Infrastruktur IT</p>
-                                <p class="text-[11px] text-slate-400">Legal · Rahasia</p>
+                                <p class="text-[11px] text-slate-400">Legal Â· Rahasia</p>
                             </div>
                         </td>
                         <td class="py-4 px-4 text-slate-500 font-medium">11 Mei 2023</td>
@@ -155,7 +156,7 @@
                             </span>
                         </td>
                         <td class="py-4 px-6 text-center">
-                            <button onclick="showDetailModal('ARS-2023-005', 'MoU Vendor Infrastruktur IT', 'Legal · Rahasia', '11 Mei 2023', 'Pending Review')" class="text-blue-600 hover:text-blue-800 font-bold text-xs hover:underline transition-colors">Detail</button>
+                            <button onclick="showDetailModal('ARS-2023-005', 'MoU Vendor Infrastruktur IT', 'Legal Â· Rahasia', '11 Mei 2023', 'Pending Review')" class="text-blue-600 hover:text-blue-800 font-bold text-xs hover:underline transition-colors">Detail</button>
                         </td>
                     </tr>
 
@@ -167,7 +168,7 @@
                         <td class="py-4 px-4">
                             <div>
                                 <p class="font-bold text-slate-800">SK Pengangkatan Direksi</p>
-                                <p class="text-[11px] text-slate-400">SDM · Internal</p>
+                                <p class="text-[11px] text-slate-400">SDM Â· Internal</p>
                             </div>
                         </td>
                         <td class="py-4 px-4 text-slate-500 font-medium">10 Feb 2023</td>
@@ -177,7 +178,7 @@
                             </span>
                         </td>
                         <td class="py-4 px-6 text-center">
-                            <button onclick="showDetailModal('ARS-2023-012', 'SK Pengangkatan Direksi', 'SDM · Internal', '10 Feb 2023', 'Incomplete')" class="text-blue-600 hover:text-blue-800 font-bold text-xs hover:underline transition-colors">Detail</button>
+                            <button onclick="showDetailModal('ARS-2023-012', 'SK Pengangkatan Direksi', 'SDM Â· Internal', '10 Feb 2023', 'Incomplete')" class="text-blue-600 hover:text-blue-800 font-bold text-xs hover:underline transition-colors">Detail</button>
                         </td>
                     </tr>
 
@@ -189,7 +190,7 @@
                         <td class="py-4 px-4">
                             <div>
                                 <p class="font-bold text-slate-800">SOP Keamanan Siber 2023</p>
-                                <p class="text-[11px] text-slate-400">IT · Rahasia</p>
+                                <p class="text-[11px] text-slate-400">IT Â· Rahasia</p>
                             </div>
                         </td>
                         <td class="py-4 px-4 text-slate-500 font-medium">09 Jan 2023</td>
@@ -199,7 +200,7 @@
                             </span>
                         </td>
                         <td class="py-4 px-6 text-center">
-                            <button onclick="showDetailModal('ARS-2023-024', 'SOP Keamanan Siber 2023', 'IT · Rahasia', '09 Jan 2023', 'Verified')" class="text-blue-600 hover:text-blue-800 font-bold text-xs hover:underline transition-colors">Detail</button>
+                            <button onclick="showDetailModal('ARS-2023-024', 'SOP Keamanan Siber 2023', 'IT Â· Rahasia', '09 Jan 2023', 'Verified')" class="text-blue-600 hover:text-blue-800 font-bold text-xs hover:underline transition-colors">Detail</button>
                         </td>
                     </tr>
                 </tbody>

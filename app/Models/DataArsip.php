@@ -11,6 +11,8 @@ class DataArsip extends Model
         'user_id',
         'title',
         'document_path',
+        'archive_date',
+        'original_name',
         'category_id',
         'status',
     ];
@@ -19,9 +21,34 @@ class DataArsip extends Model
         'document_name',
     ];
 
+    protected function casts(): array
+    {
+        return ['archive_date' => 'date'];
+    }
+
+    public function getNumberAttribute(): string
+    {
+        return sprintf('ARS-%03d', $this->id);
+    }
+
+    protected static function booted(): void
+    {
+        static::created(function (DataArsip $archive): void {
+            ArchiveActivity::record($archive, 'Tambah arsip');
+        });
+
+        static::updated(function (DataArsip $archive): void {
+            ArchiveActivity::record($archive, 'Edit arsip');
+        });
+
+        static::deleted(function (DataArsip $archive): void {
+            ArchiveActivity::record($archive, 'Hapus arsip');
+        });
+    }
+
     public function getDocumentNameAttribute(): string
     {
-        return $this->title ?: basename($this->document_path);
+        return $this->title ?: ($this->original_name ?: basename((string) $this->document_path));
     }
 
     public function category(): BelongsTo

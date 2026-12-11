@@ -45,11 +45,11 @@ class DatabaseSeeder extends Seeder
         );
 
         $rolePermissions = [
-            $staffRole->id => ['arsip.view', 'arsip.create', 'arsip.upload'],
-            $pimpinanRole->id => ['arsip.view', 'arsip.approve', 'arsip.reject', 'arsip.audit', 'arsip.export'],
-            $auditorRole->id => ['arsip.view', 'arsip.audit', 'arsip.export'],
+            $staffRole->id => ['arsip.view', 'arsip.download', 'arsip.create', 'arsip.upload'],
+            $pimpinanRole->id => ['arsip.view', 'arsip.download', 'arsip.approve', 'arsip.reject', 'arsip.audit', 'arsip.export'],
+            $auditorRole->id => ['arsip.view', 'arsip.download', 'arsip.audit', 'arsip.export'],
             $adminRole->id => [
-                'arsip.view', 'arsip.create', 'arsip.upload', 'arsip.edit', 'arsip.delete',
+                'arsip.view', 'arsip.download', 'arsip.create', 'arsip.upload', 'arsip.edit', 'arsip.delete',
                 'arsip.restore', 'arsip.approve', 'arsip.reject', 'arsip.audit', 'arsip.export',
                 'users.create', 'roles.edit',
             ],

@@ -16,7 +16,7 @@ class EnsureRole
         $role = $user->role?->name;
         $allowed = collect($roles)->contains(function (string $requiredRole) use ($role): bool {
             return match ($requiredRole) {
-                'Staff' => in_array($role, ['Staff', 'Editor Arsip', 'Viewer'], true),
+                'Staff' => ! in_array($role, ['Admin', 'Pimpinan', 'Validator', 'Auditor'], true),
                 'Pimpinan' => in_array($role, ['Pimpinan', 'Validator'], true),
                 default => $role === $requiredRole,
             };

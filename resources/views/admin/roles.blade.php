@@ -7,7 +7,7 @@
     {{-- Breadcrumb --}}
     <div class="flex items-center gap-2 text-xs font-medium text-slate-400">
         <a href="#" class="hover:text-slate-600 transition-colors">Pengaturan</a>
-        <span class="text-slate-300">›</span>
+        <span class="text-slate-300">â€º</span>
         <span class="text-blue-600 font-semibold">Peran & Hak Akses</span>
     </div>
 
@@ -139,6 +139,26 @@
                                 <td class="py-3.5 px-5 text-right">
                                     <label class="toggle-switch">
                                         <input type="checkbox" id="perm_view" onchange="markPermDirty()" checked>
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/50 transition-colors">
+                                <td class="py-3.5 px-5 font-bold text-slate-800">Download</td>
+                                <td class="py-3.5 px-4 text-slate-600 text-[11px]">Mengunduh dokumen arsip.</td>
+                                <td class="py-3.5 px-5 text-right">
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="perm_download" onchange="markPermDirty()" checked>
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/50 transition-colors">
+                                <td class="py-3.5 px-5 font-bold text-slate-800">Upload</td>
+                                <td class="py-3.5 px-4 text-slate-600 text-[11px]">Mengunggah dokumen arsip.</td>
+                                <td class="py-3.5 px-5 text-right">
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="perm_upload" onchange="markPermDirty()" checked>
                                         <span class="toggle-slider"></span>
                                     </label>
                                 </td>
@@ -402,6 +422,8 @@
         rolesDatabase[roleKey].permissions = {
             create: permissionNames.has('arsip.create'),
             view: permissionNames.has('arsip.view'),
+            upload: permissionNames.has('arsip.upload'),
+            download: permissionNames.has('arsip.download'),
             edit: permissionNames.has('arsip.edit'),
             delete: permissionNames.has('arsip.delete'),
             restore: permissionNames.has('arsip.restore'),
@@ -430,6 +452,8 @@
         const p = role.permissions;
         document.getElementById('perm_create').checked = !!p.create;
         document.getElementById('perm_view').checked = !!p.view;
+        document.getElementById('perm_upload').checked = !!p.upload;
+        document.getElementById('perm_download').checked = !!p.download;
         document.getElementById('perm_edit').checked = !!p.edit;
         document.getElementById('perm_delete').checked = !!p.delete;
         document.getElementById('perm_restore').checked = !!p.restore;
@@ -512,6 +536,8 @@
         role.permissions = {
             create: document.getElementById('perm_create').checked,
             view: document.getElementById('perm_view').checked,
+            upload: document.getElementById('perm_upload').checked,
+            download: document.getElementById('perm_download').checked,
             edit: document.getElementById('perm_edit').checked,
             delete: document.getElementById('perm_delete').checked,
             restore: document.getElementById('perm_restore').checked,
@@ -528,6 +554,8 @@
             .map(([permission]) => ({
                 create: 'arsip.create',
                 view: 'arsip.view',
+                upload: 'arsip.upload',
+                download: 'arsip.download',
                 edit: 'arsip.edit',
                 delete: 'arsip.delete',
                 restore: 'arsip.restore',

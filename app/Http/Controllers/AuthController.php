@@ -60,9 +60,9 @@ class AuthController extends Controller
         $role = Str::lower($user->role?->name ?? 'staff');
 
         return match (true) {
-            Str::contains($role, 'admin') => 'admin.dashboard',
-            Str::contains($role, 'pimpin') || Str::contains($role, 'validator') => 'pimpinan.dashboard',
-            Str::contains($role, 'audit') => 'auditor.dashboard',
+            $role === 'admin' => 'admin.dashboard',
+            in_array($role, ['pimpinan', 'validator'], true) => 'pimpinan.dashboard',
+            $role === 'auditor' => 'auditor.dashboard',
             default => 'staff.dashboard',
         };
     }

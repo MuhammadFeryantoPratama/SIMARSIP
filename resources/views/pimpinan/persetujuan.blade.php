@@ -71,7 +71,7 @@
                     <tbody class="divide-y divide-slate-100 text-xs" id="approvalItemsBody">
                         @forelse ($archives as $archive)
                             <tr class="hover:bg-slate-50/50 transition-colors approval-row" id="row-doc-{{ $archive->id }}">
-                                <td class="py-4 px-6 cursor-pointer" onclick="openDocModal({{ $archive->id }}, @js($archive->document_name), 'Staff', 'Ref: ARS-{{ str_pad((string) $archive->id, 6, '0', STR_PAD_LEFT) }}')">
+                                <td class="py-4 px-6 cursor-pointer" onclick="openDocModal({{ $archive->id }}, @js($archive->document_name), @js($archive->user?->name ?? 'Sistem'), 'Normal', 'Ref: ARS-{{ str_pad((string) $archive->id, 6, '0', STR_PAD_LEFT) }}')">
                                     <div class="flex items-center gap-3.5">
                                         <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
                                             <span class="material-icons-outlined text-lg">description</span>
@@ -83,13 +83,14 @@
                                     </div>
                                 </td>
                                 <td class="py-4 px-4">
-                                    <p class="font-bold text-slate-700">Staff</p>
+                                    <p class="font-bold text-slate-700">{{ $archive->user?->name ?? 'Sistem' }}</p>
                                     <p class="text-[11px] text-slate-400">{{ $archive->created_at->diffForHumans() }}</p>
                                 </td>
                                 <td class="py-4 px-4">
                                     <span class="px-2.5 py-1 rounded-md text-[10px] font-black tracking-wider bg-blue-50 text-blue-600 border border-blue-100 uppercase">NORMAL</span>
                                 </td>
                                 <td class="py-4 px-6 text-right">
+                                    <a class="mr-3 font-bold text-blue-600" href="{{ route('archives.show', $archive) }}">Detail</a>
                                     <button onclick="handleApproveRow({{ $archive->id }}, @js($archive->document_name))" class="px-4 py-1.5 bg-[#0b1f51] hover:bg-[#122b6c] text-white rounded-lg text-xs font-bold transition-all shadow-xs active:scale-[0.98]">
                                         Setujui
                                     </button>
@@ -214,6 +215,7 @@
     let activeModalId = null;
 
     function handleApproveRow(archiveId, docName) {
+        if (!confirm('Setujui dokumen ' + docName + '?')) return;
         fetch(`/pimpinan/arsip/${archiveId}/approve`, {
             method: 'PATCH',
             headers: {

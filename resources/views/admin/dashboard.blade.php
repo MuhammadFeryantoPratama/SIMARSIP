@@ -74,22 +74,12 @@
             </div>
         </div>
 
-        {{-- Card 4: Error Log --}}
-        <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm relative overflow-hidden flex flex-col justify-between">
-            <div class="flex items-start justify-between">
-                <div class="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center">
-                    <span class="material-icons-outlined text-xl">warning_amber</span>
-                </div>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-600 border border-red-100">
-                    Critical
-                </span>
-            </div>
-            <div class="mt-4">
-                <p class="text-[10px] font-bold text-slate-400 tracking-wider uppercase">ERROR LOG</p>
-                <h3 class="text-2xl font-black text-slate-800 tracking-tight mt-0.5" id="statErrorLogs">3</h3>
-                <p class="text-[11px] text-slate-500 mt-1">Anomali keamanan terdeteksi</p>
-            </div>
-        </div>
+        <a href="{{ route('admin.categories.index') }}" class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
+            <span class="material-icons-outlined rounded-xl bg-blue-50 p-2 text-blue-600">folder_copy</span>
+            <p class="mt-4 text-[10px] font-bold uppercase tracking-wider text-slate-400">Kategori Arsip</p>
+            <h3 class="mt-0.5 text-2xl font-black text-slate-800">{{ $categories->count() }}</h3>
+            <p class="mt-1 text-[11px] text-slate-500">Kelola kategori</p>
+        </a>
     </div>
 
     {{-- Main Content Grid --}}
@@ -151,8 +141,8 @@
                                         </span>
                                     </td>
                                     <td class="py-3.5 px-6 text-right">
-                                        <button onclick="showUserActionModal({{ $user->id }}, @js($user->name), @js($user->username))" class="p-1 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-slate-600" title="Kelola Akun">
-                                            <span class="material-icons-outlined text-base">more_horiz</span>
+                                        <button onclick="showUserActionModal({{ $user->id }}, @js($user->name), @js($user->username), @js($user->email), @js($user->role->name))" class="p-1 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-slate-600" title="Edit akun">
+                                            <span class="material-icons-outlined text-base">edit</span>
                                         </button>
                                     </td>
                                 </tr>
@@ -253,50 +243,22 @@
                     <h2 class="text-xs font-black text-slate-800 uppercase tracking-wide">Log Audit Sistem</h2>
                 </div>
 
-                {{-- Timeline Items matching Image 2 --}}
                 <div class="space-y-4 text-xs">
-                    {{-- Item 1 --}}
-                    <div class="flex items-start gap-3 relative">
-                        <div class="w-2 h-2 rounded-full bg-blue-600 mt-1.5 flex-shrink-0"></div>
-                        <div class="flex-1">
-                            <span class="text-[10px] text-slate-400 font-semibold block">24 Mei 2023 - 10:45</span>
-                            <p class="text-slate-700 mt-0.5 leading-snug"><strong>Admin Utama</strong> mengubah hak akses user <strong>Sir Owo</strong>.</p>
+                    @forelse ($recentActivities as $activity)
+                        <div class="flex items-start gap-3">
+                            <span class="mt-1.5 size-2 shrink-0 rounded-full bg-blue-600"></span>
+                            <div class="min-w-0 break-words">
+                                <span class="text-[10px] font-semibold text-slate-400">{{ $activity->created_at->format('d/m/Y H:i') }} UTC</span>
+                                <p class="mt-0.5 text-slate-700"><strong>{{ $activity->actor_name }}</strong> &middot; {{ $activity->action }}</p>
+                                <p class="text-slate-500">{{ $activity->archive_name }}</p>
+                            </div>
                         </div>
-                    </div>
-
-                    {{-- Item 2 --}}
-                    <div class="flex items-start gap-3 relative">
-                        <div class="w-2 h-2 rounded-full bg-blue-600 mt-1.5 flex-shrink-0"></div>
-                        <div class="flex-1">
-                            <span class="text-[10px] text-slate-400 font-semibold block">24 April 2023 - 09:12</span>
-                            <p class="text-slate-700 mt-0.5 leading-snug">System melakukan <strong>backup otomatis</strong> basis data arsip harian.</p>
-                        </div>
-                    </div>
-
-                    {{-- Item 3 (Red dot - critical) --}}
-                    <div class="flex items-start gap-3 relative">
-                        <div class="w-2 h-2 rounded-full bg-red-500 mt-1.5 flex-shrink-0"></div>
-                        <div class="flex-1">
-                            <span class="text-[10px] text-slate-400 font-semibold block">24 April 2023 - 08:30</span>
-                            <p class="text-slate-700 mt-0.5 leading-snug"><strong class="text-red-600">Gagal Login</strong> dari IP 192.168.1.45 pada akun Teddy</p>
-                        </div>
-                    </div>
-
-                    {{-- Item 4 --}}
-                    <div class="flex items-start gap-3 relative">
-                        <div class="w-2 h-2 rounded-full bg-blue-600 mt-1.5 flex-shrink-0"></div>
-                        <div class="flex-1">
-                            <span class="text-[10px] text-slate-400 font-semibold block">23 Maret 2023 - 17:00</span>
-                            <p class="text-slate-700 mt-0.5 leading-snug">Mas Gib menginput <strong>24 data arsip</strong> baru kategori 'Keuangan'.</p>
-                        </div>
-                    </div>
+                    @empty
+                        <p class="text-slate-500">Riwayat aktivitas belum tersedia.</p>
+                    @endforelse
                 </div>
-
-                {{-- View All Link --}}
                 <div class="pt-2 border-t border-slate-100 text-center">
-                    <button onclick="showFullAuditModal()" class="text-xs font-bold text-blue-600 hover:text-blue-700 transition-colors">
-                        Lihat Seluruh Log
-                    </button>
+                    <a href="{{ route('activities.index') }}" class="text-xs font-bold text-blue-600 hover:text-blue-700">Lihat Seluruh Log</a>
                 </div>
             </div>
 
@@ -359,8 +321,9 @@
                 <div>
                     <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Peran (Role)</label>
                     <select id="newUserRole" required class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
-                        <option value="Staff">Staff</option>
-                        <option value="Auditor">Auditor</option>
+                        @foreach ($roles as $role)
+                            <option value="{{ $role->name }}" @selected($role->name === 'Staff')>{{ $role->name }}</option>
+                        @endforeach
                     </select>
                 </div>
                 <div>
@@ -407,6 +370,15 @@
         </div>
         <div class="mt-4 space-y-3">
             <form onsubmit="handleUsernameUpdate(event)" class="space-y-3">
+                <label class="block text-xs font-bold">Nama lengkap<input required id="editName" class="mt-1 w-full rounded-xl border border-slate-200 p-2.5 font-medium"></label>
+                <label class="block text-xs font-bold">Email<input required type="email" id="editEmail" class="mt-1 w-full rounded-xl border border-slate-200 p-2.5 font-medium"></label>
+                <label class="block text-xs font-bold">Role
+                    <select id="editRole" class="mt-1 w-full rounded-xl border border-slate-200 p-2.5 font-medium">
+                        @foreach ($roles as $role)
+                            <option value="{{ $role->name }}">{{ $role->name }}</option>
+                        @endforeach
+                    </select>
+                </label>
                 <label for="userUsername" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Username</label>
                 <div class="flex gap-2">
                     <input type="text" id="userUsername" maxlength="50" required class="min-w-0 flex-1 px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
@@ -512,66 +484,6 @@
     </div>
 </div>
 
-{{-- Modal: Full Audit Log --}}
-<div id="fullAuditModal" class="modal-overlay" onclick="if(event.target===this)closeFullAuditModal()">
-    <div class="modal-content max-w-2xl w-full p-6">
-        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-            <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center">
-                    <span class="material-icons-outlined text-lg">history</span>
-                </div>
-                <div>
-                    <h3 class="text-base font-bold text-slate-800">Rekam Jejak Audit Sistem Lengkap</h3>
-                    <p class="text-xs text-slate-400">Riwayat seluruh aktivitas operasional & keamanan</p>
-                </div>
-            </div>
-            <button onclick="closeFullAuditModal()" class="p-1 hover:bg-slate-100 rounded-lg text-slate-400">
-                <span class="material-icons-outlined text-xl">close</span>
-            </button>
-        </div>
-        <div class="my-4 max-h-96 overflow-y-auto custom-scroll space-y-3 text-xs pr-1">
-            <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-start">
-                <div>
-                    <p class="font-bold text-slate-800">Admin Utama mengubah hak akses user Sir Owo</p>
-                    <p class="text-[11px] text-slate-500">Peran dialihkan dari Staff ke Auditor.</p>
-                </div>
-                <span class="text-[10px] text-slate-400">24 Mei 2023 - 10:45</span>
-            </div>
-            <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-start">
-                <div>
-                    <p class="font-bold text-slate-800">Backup otomatis basis data arsip harian</p>
-                    <p class="text-[11px] text-slate-500">Ukuran backup 4.2 GB berhasil disinkronkan.</p>
-                </div>
-                <span class="text-[10px] text-slate-400">24 Apr 2023 - 09:12</span>
-            </div>
-            <div class="p-3 bg-red-50/60 border border-red-100 rounded-xl flex justify-between items-start">
-                <div>
-                    <p class="font-bold text-red-700">Percobaan Gagal Login (Brute Force Anomali)</p>
-                    <p class="text-[11px] text-red-600">IP 192.168.1.45 mencoba login ke akun Teddy 5x berturut-turut.</p>
-                </div>
-                <span class="text-[10px] text-red-400">24 Apr 2023 - 08:30</span>
-            </div>
-            <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-start">
-                <div>
-                    <p class="font-bold text-slate-800">Mas Gib menginput 24 data arsip baru</p>
-                    <p class="text-[11px] text-slate-500">Kategori Keuangan periode Q1 2023.</p>
-                </div>
-                <span class="text-[10px] text-slate-400">23 Mar 2023 - 17:00</span>
-            </div>
-            <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-start">
-                <div>
-                    <p class="font-bold text-slate-800">Siti Nurhaliza login ke sistem</p>
-                    <p class="text-[11px] text-slate-500">Sesi terautentikasi melalui 2FA.</p>
-                </div>
-                <span class="text-[10px] text-slate-400">22 Mar 2023 - 08:00</span>
-            </div>
-        </div>
-        <div class="flex justify-between items-center pt-2 border-t border-slate-100">
-            <button onclick="showToast('Mengekspor log ke format CSV...', 'info')" class="text-xs font-bold text-blue-600 hover:text-blue-700">Ekspor Log (.CSV)</button>
-            <button onclick="closeFullAuditModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold">Tutup</button>
-        </div>
-    </div>
-</div>
 @endsection
 
 @push('scripts')
@@ -618,8 +530,8 @@
                 password,
                 password_confirmation: passwordConfirmation,
             }),
-        }).then(response => {
-            if (!response.ok) throw new Error('Akun gagal dibuat. Pastikan username belum digunakan.');
+        }).then(async response => {
+            if (!response.ok) throw new Error((await response.json()).message || 'Akun gagal dibuat.');
             return response;
         }).then(() => {
             closeCreateUserModal();
@@ -630,7 +542,11 @@
 
     let selectedUser = { id: null, name: '' };
 
-    function showUserActionModal(userId, userName, username) {
+    function showUserActionModal(userId, userName, username, email, role) {
+        document.getElementById('userDeleteConfirmation').classList.add('hidden');
+        document.getElementById('editName').value = userName;
+        document.getElementById('editEmail').value = email;
+        document.getElementById('editRole').value = role;
         selectedUser = { id: userId, name: userName, username };
         document.getElementById('userActionName').textContent = userName;
         document.getElementById('userUsername').value = username;
@@ -656,11 +572,13 @@
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
                 },
-                body: JSON.stringify({ username }),
+                body: JSON.stringify({ username, name: document.getElementById('editName').value,
+                    email: document.getElementById('editEmail').value, role: document.getElementById('editRole').value }),
             });
-            if (!response.ok) throw new Error('Username gagal diperbarui.');
+            if (!response.ok) throw new Error((await response.json()).message || 'Akun gagal diperbarui.');
             selectedUser.username = username;
-            showToast('Username berhasil diperbarui.', 'success');
+            showToast('Akun berhasil diperbarui.', 'success');
+            setTimeout(() => window.location.reload(), 700);
         } catch (error) {
             showToast(error.message, 'error');
         }
@@ -777,14 +695,6 @@
     }
     function closeCheckValidityModal() {
         document.getElementById('checkValidityModal').classList.remove('active');
-    }
-
-    // Modal: Full Audit
-    function showFullAuditModal() {
-        document.getElementById('fullAuditModal').classList.add('active');
-    }
-    function closeFullAuditModal() {
-        document.getElementById('fullAuditModal').classList.remove('active');
     }
 
     // Run Diagnostics

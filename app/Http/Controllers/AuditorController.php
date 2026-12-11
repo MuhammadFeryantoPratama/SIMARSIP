@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ArchiveActivity;
 use App\Models\DataArsip;
 use Illuminate\Contracts\View\View;
 
@@ -12,6 +13,9 @@ class AuditorController extends Controller
         $archives = DataArsip::query()->with('category')->latest()->limit(8)->get();
 
         return view('auditor.dashboard', [
+            'activityCount' => ArchiveActivity::query()->where('created_at', '>=', now()->subDay())->count(),
+            'userCount' => \App\Models\User::count(),
+            'categoryCount' => \App\Models\Category::count(),
             'archiveCount' => DataArsip::query()->count(),
             'approvedArchiveCount' => DataArsip::query()->where('status', 'disetujui')->count(),
             'pendingArchiveCount' => DataArsip::query()->where('status', 'menunggu')->count(),

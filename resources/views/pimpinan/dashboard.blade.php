@@ -8,12 +8,13 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
             <h1 class="text-2xl font-black text-[#0b1f51] tracking-tight">Dashboard Pimpinan</h1>
+            <p class="mt-1 text-xs font-semibold text-slate-600">{{ $archiveCount }} arsip &middot; {{ $categoryCount }} kategori &middot; {{ $userCount }} pengguna</p>
             <p class="text-xs text-slate-500 mt-1">Selamat datang kembali. Berikut ringkasan performa arsip digital hari ini.</p>
         </div>
         <div class="flex items-center gap-2.5">
             <button onclick="handleChangePeriod()" class="flex items-center gap-2 px-3.5 py-2 bg-white border border-slate-200/90 rounded-xl text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 transition-all">
                 <span class="material-icons-outlined text-slate-400 text-sm">calendar_today</span>
-                <span id="periodText">Mei 2024</span>
+                <span id="periodText">Periode laporan</span>
             </button>
             <button onclick="handleExportReport()" class="flex items-center gap-2 px-4 py-2 bg-[#1877F2] hover:bg-[#1264cc] text-white rounded-xl text-xs font-bold transition-all shadow-sm active:scale-[0.98]">
                 <span class="material-icons-outlined text-sm">download</span>
@@ -100,7 +101,7 @@
                                         </div>
                                         <div>
                                             <p class="font-bold text-slate-800">Laporan_Keuangan_Q1_2024.pdf</p>
-                                            <p class="text-[11px] text-slate-400">Ref: ARS-2024-001 • 12.4 MB</p>
+                                            <p class="text-[11px] text-slate-400">Ref: ARS-2024-001 Ã¢â‚¬Â¢ 12.4 MB</p>
                                         </div>
                                     </div>
                                 </td>
@@ -129,7 +130,7 @@
                                         </div>
                                         <div>
                                             <p class="font-bold text-slate-800">Mou_Kerjasama_Stategis_V2.docx</p>
-                                            <p class="text-[11px] text-slate-400">Ref: LEG-2024-042 • 1.2 MB</p>
+                                            <p class="text-[11px] text-slate-400">Ref: LEG-2024-042 Ã¢â‚¬Â¢ 1.2 MB</p>
                                         </div>
                                     </div>
                                 </td>
@@ -158,7 +159,7 @@
                                         </div>
                                         <div>
                                             <p class="font-bold text-slate-800">Scan_Sertifikat_Aset_K09.jpg</p>
-                                            <p class="text-[11px] text-slate-400">Ref: AST-2024-089 • 4.5 MB</p>
+                                            <p class="text-[11px] text-slate-400">Ref: AST-2024-089 Ã¢â‚¬Â¢ 4.5 MB</p>
                                         </div>
                                     </div>
                                 </td>
@@ -285,11 +286,11 @@
                     </div>
                     <div class="flex items-center justify-between">
                         <span class="text-blue-200/80">Backup Terakhir</span>
-                        <span class="font-bold text-white">Hari ini, 04:00</span>
+                        <span class="font-bold text-white">{{ $lastBackup ?? 'Belum tersedia' }}</span>
                     </div>
                     <div class="flex items-center justify-between">
-                        <span class="text-blue-200/80">User Online</span>
-                        <span class="font-bold text-white">42 Aktif</span>
+                        <span class="text-blue-200/80">Pengguna</span>
+                        <span class="font-bold text-white">{{ $userCount }} akun</span>
                     </div>
                 </div>
 
@@ -376,7 +377,7 @@
                     <p class="font-bold text-slate-800">Sinkronisasi Cloud Selesai</p>
                     <p class="text-[11px] text-slate-500">Node AWS Jakarta - 128,492 checksum valid</p>
                 </div>
-                <span class="text-[10px] text-slate-400">Hari ini, 04:00</span>
+                <span class="text-[10px] text-slate-400">{{ $lastBackup ?? 'Belum tersedia' }}</span>
             </div>
             <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 flex justify-between">
                 <div>
@@ -396,11 +397,7 @@
 @push('scripts')
 <script>
     function handleChangePeriod() {
-        const month = prompt("Pilih periode laporan (Bulan Tahun):", "Mei 2024");
-        if (month) {
-            document.getElementById('periodText').textContent = month;
-            showToast(`Periode diubah ke: ${month}`, 'info');
-        }
+        window.location.href = "{{ route('reports.index') }}";
     }
 
     function handleExportReport() {
@@ -408,6 +405,7 @@
     }
 
     function quickApprove(button, docName) {
+        if (!confirm('Setujui dokumen ' + docName + '?')) return;
         const archiveId = button.closest('[data-archive-id]')?.dataset.archiveId;
         if (!archiveId) {
             showToast('Arsip tidak ditemukan.', 'error');

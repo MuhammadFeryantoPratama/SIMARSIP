@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ArchiveActivity;
 use App\Models\Category;
 use App\Models\DataArsip;
 use App\Models\HakAkses;
@@ -12,7 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -28,7 +29,9 @@ class AdminController extends Controller
         });
 
         return view('admin.dashboard', [
+            'roles' => Role::orderBy('name')->get(),
             'userCount' => User::query()->count(),
+            'recentActivities' => ArchiveActivity::query()->latest()->latest('id')->limit(4)->get(),
             'archiveCount' => DataArsip::query()->count(),
             'pendingArchiveCount' => DataArsip::query()->where('status', 'menunggu')->count(),
             'newArchiveCount' => $archives->where('created_at', '>=', now()->startOfDay())->count(),
@@ -62,27 +65,6 @@ class AdminController extends Controller
         ]);
     }
 
-    public function storeArchive(Request $request): RedirectResponse
-    {
-        $validated = $request->validate([
-            'document' => ['required', 'file', 'mimes:pdf,doc,docx,zip,xls,xlsx', 'max:51200'],
-            'title' => ['nullable', 'string', 'max:255'],
-            'category_id' => ['nullable', 'exists:categories,id'],
-            'status' => ['nullable', 'in:menunggu,disetujui,ditolak'],
-        ]);
-
-        $path = $this->storeDocument($validated['document']);
-        DataArsip::create([
-            'user_id' => $request->user()->id,
-            'title' => $validated['title'] ?? $validated['document']->getClientOriginalName(),
-            'document_path' => $path,
-            'category_id' => $validated['category_id'] ?? Category::query()->orderBy('id')->value('id'),
-            'status' => $validated['status'] ?? 'menunggu',
-        ]);
-
-        return back()->with('success', 'Arsip berhasil diunggah.');
-    }
-
     public function updateArchive(Request $request, DataArsip $dataArsip): RedirectResponse
     {
         $validated = $request->validate([
@@ -92,46 +74,6 @@ class AdminController extends Controller
         $dataArsip->update($validated);
 
         return back()->with('success', 'Status arsip berhasil diperbarui.');
-    }
-
-    public function destroyArchive(Request $request, DataArsip $dataArsip): RedirectResponse|JsonResponse
-    {
-        Storage::disk('local')->delete($dataArsip->document_path);
-        $dataArsip->delete();
-
-        if ($request->wantsJson()) {
-            return response()->json(['message' => 'Arsip berhasil dihapus.']);
-        }
-
-        return back()->with('success', 'Arsip berhasil dihapus.');
-    }
-
-    public function downloadArchive(DataArsip $dataArsip): StreamedResponse
-    {
-        abort_unless(Storage::disk('local')->exists($dataArsip->document_path), 404, 'Berkas arsip tidak ditemukan.');
-
-        return Storage::disk('local')->download($dataArsip->document_path);
-    }
-
-    public function exportArchives(): StreamedResponse
-    {
-        $archives = DataArsip::query()->latest()->get();
-
-        return response()->streamDownload(function () use ($archives): void {
-            $output = fopen('php://output', 'wb');
-            fputcsv($output, ['ID', 'Nama Dokumen', 'Status', 'Tanggal Arsip']);
-
-            foreach ($archives as $archive) {
-                fputcsv($output, [
-                    $archive->id,
-                    $archive->document_name,
-                    $archive->status,
-                    $archive->created_at->toDateTimeString(),
-                ]);
-            }
-
-            fclose($output);
-        }, 'simarsip-arsip.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function storeRole(Request $request): RedirectResponse
@@ -184,15 +126,17 @@ class AdminController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'nip' => ['required', 'string', 'max:50', 'unique:users,username'],
-            'role' => ['required', 'string', 'max:255'],
+            'role' => ['required', 'string', 'exists:roles,name'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'role.exists' => 'Role tidak valid.',
+            'nip.unique' => 'Username sudah digunakan.',
+            'email.unique' => 'Email sudah digunakan.',
+            'name.required' => 'Nama wajib diisi.',
         ]);
 
-        $role = Role::query()->firstOrCreate(
-            ['name' => $validated['role']],
-            ['description' => 'Peran instansi.'],
-        );
+        $role = Role::where('name', $validated['role'])->firstOrFail();
         User::create([
             'username' => $validated['nip'],
             'name' => $validated['name'],
@@ -207,17 +151,29 @@ class AdminController extends Controller
     public function updateUser(Request $request, User $user): JsonResponse
     {
         $validated = $request->validate([
+            'name' => ['sometimes', 'required', 'string', 'max:255'],
+            'email' => ['sometimes', 'required', 'email', 'max:255', Rule::unique('users')->ignore($user)],
+            'role' => ['sometimes', 'required', 'string', 'exists:roles,name'],
             'username' => [
-                'required',
+                'sometimes', 'required',
                 'string',
                 'max:50',
                 Rule::unique('users', 'username')->ignore($user),
             ],
         ]);
 
-        $user->update($validated);
+        if (isset($validated['role'])) {
+            $validated['role_id'] = Role::where('name', $validated['role'])->firstOrFail()->id;
+            abort_if($user->is($request->user()) && $validated['role_id'] !== $user->role_id, 422, 'Anda tidak dapat mengubah role sendiri.');
+            unset($validated['role']);
+        }
+        $user->fill($validated);
+        if ($user->isDirty('email')) {
+            $user->email_verified_at = null;
+        }
+        $user->save();
 
-        return response()->json(['message' => 'Username berhasil diperbarui.']);
+        return response()->json(['message' => 'Akun berhasil diperbarui.']);
     }
 
     public function updateUserPassword(Request $request, User $user): JsonResponse
@@ -235,7 +191,18 @@ class AdminController extends Controller
     {
         abort_if(auth()->id() === $user->id, 422, 'Akun yang sedang digunakan tidak dapat dihapus.');
 
-        $user->delete();
+        try {
+            DB::transaction(function () use ($user): void {
+                if (! $user->delete()) {
+                    throw new \RuntimeException('Akun gagal dihapus.');
+                }
+            });
+        } catch (\Throwable $exception) {
+            report($exception);
+
+            return $request->wantsJson() ? response()->json(['message' => 'Akun gagal dihapus.'], 500)
+                : back()->with('error', 'Akun gagal dihapus.');
+        }
 
         if ($request->wantsJson()) {
             return response()->json(['message' => 'Akun berhasil dihapus.']);
@@ -244,22 +211,4 @@ class AdminController extends Controller
         return back()->with('success', 'Akun berhasil dihapus.');
     }
 
-    private function storeDocument(UploadedFile $document): string
-    {
-        return $document->store('archives');
-    }
-
-    private function uniqueUsername(string $email): string
-    {
-        $base = str($email)->before('@')->slug()->value() ?: 'user';
-        $username = $base;
-        $suffix = 1;
-
-        while (User::query()->where('username', $username)->exists()) {
-            $username = $base.'-'.$suffix;
-            $suffix++;
-        }
-
-        return $username;
-    }
 }

@@ -8,6 +8,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
             <h1 class="text-2xl font-black text-[#0b1f51] tracking-tight">Selamat Pagi, {{ auth()->user()->name }}</h1>
+            <p class="mt-1 text-xs font-semibold text-slate-600">{{ $archiveCount }} arsip &middot; {{ $categoryCount }} kategori &middot; {{ $userCount }} pengguna</p>
             <p class="text-xs text-slate-500 mt-1">Berikut ringkasan manajemen arsip digital hari ini.</p>
         </div>
         <div class="flex items-center gap-2.5">

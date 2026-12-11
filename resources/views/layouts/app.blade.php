@@ -1,11 +1,12 @@
 @php
     $user = auth()->user();
     $roleName = strtolower((string) $user?->role?->name);
-    $roleKey = str_contains($roleName, 'admin')
-        ? 'admin'
-        : (str_contains($roleName, 'pimpin') || str_contains($roleName, 'validator')
-            ? 'pimpinan'
-            : (str_contains($roleName, 'audit') ? 'auditor' : 'staff'));
+    $roleKey = match ($roleName) {
+        'admin' => 'admin',
+        'pimpinan', 'validator' => 'pimpinan',
+        'auditor' => 'auditor',
+        default => 'staff',
+    };
     $roleLabels = [
         'admin' => 'Admin Sistem',
         'staff' => 'Staff Arsip',
@@ -17,7 +18,7 @@
     $uploadRoute = $roleKey === 'admin'
         ? route('admin.archives.store')
         : ($roleKey === 'staff' ? route('staff.archives.upload') : null);
-    $canUpload = $uploadRoute !== null;
+    $canUpload = $uploadRoute !== null && $user->hasArchivePermission('create') && $user->hasArchivePermission('upload');
     $initials = collect(explode(' ', (string) $user?->name))
         ->filter()
         ->map(fn (string $part): string => substr($part, 0, 1))
@@ -52,15 +53,29 @@
                 </div>
             </div>
 
-            <nav class="flex-1 px-3 py-3 space-y-1">
+            <nav class="flex-1 overflow-y-auto px-3 py-3 space-y-1">
                 <a href="{{ route($dashboardRoute) }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-all {{ request()->routeIs($dashboardRoute) ? 'bg-[#1877F2] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
                     <span class="material-icons-outlined text-lg">grid_view</span>
                     <span>Dashboard</span>
                 </a>
+                @if ($user->hasArchivePermission('view'))
                 <a href="{{ route($archiveRoute) }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-all {{ request()->routeIs($archiveRoute) ? 'bg-[#1877F2] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
                     <span class="material-icons-outlined text-lg">folder_open</span>
                     <span>Arsip Digital</span>
                 </a>
+                @endif
+                @if ($roleKey === 'admin')
+                    @foreach (['admin.categories.index' => ['folder_copy', 'Kategori Arsip'], 'admin.backups.index' => ['backup', 'Backup Data']] as $routeName => [$icon, $label])
+                        <a href="{{ route($routeName) }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-semibold {{ request()->routeIs($routeName) ? 'bg-[#1877F2] text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50' }}">
+                            <span class="material-icons-outlined text-lg">{{ $icon }}</span>{{ $label }}
+                        </a>
+                    @endforeach
+                @endif
+                @if (in_array($roleKey, ['admin', 'pimpinan'], true) && $user->hasArchivePermission('view'))
+                    <a href="{{ route('reports.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-semibold {{ request()->routeIs('reports.index') ? 'bg-[#1877F2] text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50' }}">
+                        <span class="material-icons-outlined text-lg">assessment</span>Laporan Arsip
+                    </a>
+                @endif
                 @if ($roleKey === 'admin')
                     <a href="{{ route('admin.roles') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-all {{ request()->routeIs('admin.roles') ? 'bg-[#1877F2] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
                         <span class="material-icons-outlined text-lg">settings</span>
@@ -72,6 +87,16 @@
                         <span class="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-red-500 text-white">{{ $pendingArchiveCount ?? 0 }}</span>
                     </a>
                 @endif
+                @if (in_array($user->role?->name, ['Admin', 'Auditor'], true))
+                <a href="{{ route('activities.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-all {{ request()->routeIs('activities.index') ? 'bg-[#1877F2] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+                    <span class="material-icons-outlined text-lg">history</span>
+                    <span>Riwayat Aktivitas</span>
+                </a>
+                @endif
+                <a href="{{ route('profile.edit') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-all {{ request()->routeIs('profile.edit') ? 'bg-[#1877F2] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+                    <span class="material-icons-outlined text-lg">person_outline</span>
+                    <span>Profil</span>
+                </a>
             </nav>
 
             <div class="p-4 border-t border-slate-200/80 space-y-3">
@@ -98,7 +123,7 @@
             <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8 shrink-0 z-10">
                 <div class="relative w-full max-w-lg">
                     <span class="material-icons-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-lg">search</span>
-                    <input type="text" id="globalSearchInput" onkeydown="handleGlobalSearch(event)" placeholder="Mencari data arsip, user, atau log..." class="w-full pl-10 pr-4 py-2 bg-slate-50/70 hover:bg-slate-100/60 focus:bg-white border border-slate-200 focus:border-blue-500 rounded-xl text-xs font-medium text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/15 transition-all">
+                    <input type="text" id="globalSearchInput" onkeydown="handleGlobalSearch(event)" placeholder="Cari judul atau nomor arsip..." class="w-full pl-10 pr-4 py-2 bg-slate-50/70 hover:bg-slate-100/60 focus:bg-white border border-slate-200 focus:border-blue-500 rounded-xl text-xs font-medium text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/15 transition-all">
                 </div>
                 <div class="flex items-center gap-3">
                     <button onclick="toggleNotifications()" class="relative p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-all" title="Notifikasi">
@@ -125,6 +150,9 @@
                                     <p class="text-xs font-bold text-slate-800">{{ $user?->name }}</p>
                                     <p class="text-[10px] text-slate-400">{{ $user?->email }}</p>
                                 </div>
+                                <a href="{{ route('profile.edit') }}" class="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg transition-all">
+                                    <span class="material-icons-outlined text-base">person_outline</span> Profil Saya
+                                </a>
                                 <a href="{{ route($dashboardRoute) }}" class="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg transition-all">
                                     <span class="material-icons-outlined text-base">dashboard</span> Dashboard
                                 </a>
@@ -179,7 +207,7 @@
                             <input type="file" id="fileUploadInput" onchange="handleFileSelected(this)" class="hidden" accept=".pdf,.doc,.docx,.zip,.xls,.xlsx">
                             <span class="material-icons-outlined text-4xl text-slate-300 mb-1">upload_file</span>
                             <p id="fileUploadText" class="text-xs font-semibold text-slate-600">Klik untuk memilih berkas</p>
-                            <p class="text-[10px] text-slate-400 mt-1">PDF, DOCX, ZIP, XLSX hingga 50MB</p>
+                            <p class="text-[10px] text-slate-400 mt-1">PDF, DOCX, ZIP, XLSX sesuai batas unggahan server</p>
                         </div>
                     </div>
                     <div class="flex justify-end gap-2.5 pt-2 border-t border-slate-100">
