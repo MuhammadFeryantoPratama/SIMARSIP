@@ -430,3 +430,30 @@ it('allows pimpinan to delete archives uploaded by staff while forbidding anothe
     expect(DataArsip::whereKey($archive->id)->exists())->toBeFalse();
     Storage::disk('local')->assertMissing('archives/staff-a-doc.pdf');
 });
+
+it('handles storage failure during document upload without creating broken records', function (): void {
+    $staffRole = Role::firstOrCreate(['name' => 'Staff'], ['description' => 'Staff']);
+    $staff = User::factory()->create(['role_id' => $staffRole->id]);
+    $category = Category::create(['name' => 'Surat']);
+    $archive = DataArsip::create([
+        'user_id' => $staff->id,
+        'title' => 'Arsip Uji Gagal Upload',
+        'category_id' => $category->id,
+        'status' => 'menunggu',
+    ]);
+
+    Storage::shouldReceive('disk')
+        ->with('local')
+        ->andThrow(new \RuntimeException('Simulasi gangguan penyimpanan.'));
+
+    $this->actingAs($staff)
+        ->from(route('archives.show', $archive))
+        ->post(route('archives.attach', $archive), [
+            'document' => UploadedFile::fake()->create('surat.pdf', 100, 'application/pdf'),
+        ])
+        ->assertRedirect(route('archives.show', $archive))
+        ->assertSessionHasErrors(['document' => 'Dokumen gagal disimpan. Silakan coba lagi.']);
+
+    expect($archive->fresh()->document_path)->toBeNull();
+    expect($archive->fresh()->original_name)->toBeNull();
+});
